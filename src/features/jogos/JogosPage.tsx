@@ -4,6 +4,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/db'
 import { criarRascunho } from '../../db/jogos'
 import { resultado } from '../../domain/jogo'
+import { relogio, situacao } from '../../domain/aoVivo'
+import { useAgora } from '../aovivo/hooks'
+import type { Jogo } from '../../domain/types'
 import { useCategoriaAtiva } from '../../app/useCategoriaAtiva'
 import { Botao, Titulo, Vazio } from '../../ui/ui'
 import { COR_RESULTADO, dataCurta, MANDO } from './formato'
@@ -21,17 +24,18 @@ export default function JogosPage() {
   )
   if (!categoria || !jogos) return null
 
-  async function novo() {
+  async function novo(aoVivo: boolean) {
     setCriando(true)
     try {
       const j = await criarRascunho(categoria!)
-      navegar(`/jogos/${j.id}/editar`)
+      navegar(aoVivo ? `/jogos/${j.id}/aovivo` : `/jogos/${j.id}/editar`)
     } finally {
       setCriando(false)
     }
   }
 
-  const rascunhos = jogos.filter((j) => j.rascunho)
+  const emAndamento = jogos.find((j) => j.rascunho && j.aoVivo && !j.aoVivo.encerrado && j.aoVivo.tempos.length > 0)
+  const rascunhos = jogos.filter((j) => j.rascunho && j !== emAndamento)
   const concluidos = jogos.filter((j) => !j.rascunho)
   const v = concluidos.filter((j) => resultado(j) === 'V').length
   const e = concluidos.filter((j) => resultado(j) === 'E').length
@@ -39,16 +43,32 @@ export default function JogosPage() {
 
   return (
     <div className="space-y-4">
-      <Titulo
-        acao={
-          <Botao onClick={() => void novo()} disabled={criando}>
-            + Novo jogo
-          </Botao>
-        }
-      >
-        Jogos
-      </Titulo>
+      <Titulo>Jogo ao vivo</Titulo>
 
+      {emAndamento ? (
+        <CartaoAoVivo jogo={emAndamento} />
+      ) : (
+        <div className="rounded-2xl bg-slate-900 p-5 text-white">
+          <p className="text-lg font-bold">Vai começar um jogo?</p>
+          <p className="mt-1 text-sm text-slate-300">
+            Cronômetro com acréscimo, placar e o campo: toque numa atleta para registrar gol, assistência, desarme, defesa ou cartão.
+            As substituições gravam sozinhas os minutos de cada uma.
+          </p>
+          <Botao className="mt-4 w-full text-base" onClick={() => void novo(true)} disabled={criando}>
+            ▶ Começar jogo ao vivo
+          </Botao>
+        </div>
+      )}
+      <button
+        type="button"
+        className="w-full text-sm font-semibold text-time underline"
+        onClick={() => void novo(false)}
+        disabled={criando}
+      >
+        Lançar um jogo que já aconteceu
+      </button>
+
+      <h2 className="pt-2 font-bold">Jogos anteriores</h2>
       {concluidos.length > 0 && (
         <p className="text-sm text-slate-600">
           {concluidos.length} jogo(s): <strong className="text-green-700">{v}V</strong> ·{' '}
@@ -74,7 +94,7 @@ export default function JogosPage() {
       )}
 
       {concluidos.length === 0 && rascunhos.length === 0 ? (
-        <Vazio>Nenhum jogo lançado no {categoria.nome}. Depois da partida, toque em “+ Novo jogo”.</Vazio>
+        <Vazio>Nenhum jogo lançado no {categoria.nome} ainda.</Vazio>
       ) : concluidos.length === 0 ? null : (
         <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200">
           {concluidos.map((j) => {
@@ -102,5 +122,33 @@ export default function JogosPage() {
         </ul>
       )}
     </div>
+  )
+}
+
+function CartaoAoVivo({ jogo }: { jogo: Jogo }) {
+  const av = jogo.aoVivo!
+  const sit = situacao(av)
+  const agora = useAgora(sit === 'rodando')
+  const r = relogio(av, jogo.duracaoMin, agora)
+  return (
+    <Link to={`/jogos/${jogo.id}/aovivo`} className="block rounded-2xl bg-slate-900 p-5 text-white">
+      <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide">
+        <span className="flex items-center gap-2 text-red-300">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
+          {sit === 'intervalo' ? 'Intervalo' : `Ao vivo · ${r.tempo}º tempo`}
+        </span>
+        <span className="text-slate-400">{jogo.adversario || 'Adversário'}</span>
+      </div>
+      <div className="mt-2 flex items-baseline justify-between">
+        <span className="text-4xl font-bold tabular-nums">
+          {r.texto}
+          {r.acrescimo && <span className="ml-1 text-lg text-amber-400">{r.acrescimo}</span>}
+        </span>
+        <span className="text-3xl font-bold tabular-nums">
+          {jogo.golsPro} × {jogo.golsContra}
+        </span>
+      </div>
+      <p className="mt-3 text-right text-sm font-semibold text-amber-300">Voltar ao jogo →</p>
+    </Link>
   )
 }

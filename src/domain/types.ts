@@ -58,6 +58,8 @@ export interface Jogo {
 export interface TempoDeJogo {
   inicio: number
   fim?: number
+  /** acréscimo anunciado pelo árbitro, em minutos */
+  acrescimo?: number
 }
 
 export type TipoLance = 'SUB' | 'ENTRADA' | 'SAIDA' | 'GOL' | 'GOL_SOFRIDO' | 'AMARELO' | 'VERMELHO'

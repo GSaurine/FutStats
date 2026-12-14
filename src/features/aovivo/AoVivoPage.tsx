@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/db'
 import {
-  desfazerUltimo, emCampo, encerrarJogo, minutoNoRelogio, encerrarTempo, iniciarTempo, maisPerto, minutoRegistro, moverNoCampo, novoAoVivo,
+  definirAcrescimo, desfazerUltimo, emCampo, encerrarJogo, minutoNoRelogio, encerrarTempo, iniciarTempo, maisPerto, minutoRegistro, moverNoCampo, novoAoVivo,
   registrarLance, relogio, situacao, type Pedido,
 } from '../../domain/aoVivo'
 import { pontoSugerido, nomeCurto, type NoCampo } from '../../domain/campo'
@@ -14,7 +14,7 @@ import { useLancamento } from '../jogos/useLancamento'
 import { Avatar } from '../../ui/Avatar'
 import { Contador } from '../../ui/Contador'
 import { Folha } from '../../ui/Folha'
-import { Botao, Vazio } from '../../ui/ui'
+import { Botao, Campo, Entrada, Vazio } from '../../ui/ui'
 import { LinhaDoTempo } from './LinhaDoTempo'
 import { textoDoLance } from './textoDoLance'
 import { useAgora, useTelaAcesa } from './hooks'
@@ -25,6 +25,7 @@ type Painel =
   | { tipo: 'sub'; sai?: Id }
   | { tipo: 'gol'; autor?: Id | null }
   | { tipo: 'confirmar'; acao: 'fimTempo' | 'encerrar' }
+  | { tipo: 'acrescimo' }
 
 /** Minutos em campo até agora, contando o período que ainda está aberto. */
 function minutosAteAgora(p: Participacao, minutoAgora: number) {
@@ -34,7 +35,7 @@ function minutosAteAgora(p: Participacao, minutoAgora: number) {
 export default function AoVivoPage() {
   const { jogoId = '' } = useParams()
   const navegar = useNavigate()
-  const { dados, salvo, mudarTudo, mudarPart, gravar } = useLancamento(jogoId)
+  const { dados, salvo, mudarJogo, mudarTudo, mudarPart, gravar } = useLancamento(jogoId)
   const config = useLiveQuery(() => db.configuracao.get('app'), [])
   const [painel, setPainel] = useState<Painel | null>(null)
   const [aviso, setAviso] = useState<{ texto: string; n: number } | null>(null)
@@ -154,8 +155,11 @@ export default function AoVivoPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <Link to={`/jogos/${jogo.id}/editar?passo=1`} className="text-sm font-semibold text-time">
-          ← Lançamento
+        <Link to="/jogos" className="text-sm font-semibold text-time">
+          ← Jogos
+        </Link>
+        <Link to={`/jogos/${jogo.id}/editar?passo=0`} className="text-sm font-semibold text-slate-500">
+          Dados do jogo
         </Link>
         <span className="text-xs text-slate-400">{salvo ? 'Salvo' : 'Salvando…'}</span>
       </div>
@@ -170,8 +174,43 @@ export default function AoVivoPage() {
         </div>
         <div className="mt-1 flex items-baseline justify-center gap-2" aria-label="Cronômetro">
           <span className="text-5xl font-bold tabular-nums">{r.texto}</span>
-          {r.acrescimo && <span className="text-xl font-bold tabular-nums text-amber-400">{r.acrescimo}</span>}
+          {r.acrescimo && (
+            <span className={`text-xl font-bold tabular-nums ${r.passouDoAcrescimo ? 'text-red-400' : 'text-amber-400'}`}>
+              {r.acrescimo}
+            </span>
+          )}
         </div>
+        {sit !== 'antes' && (
+          <div className="mt-1 flex items-center justify-center gap-3 text-xs text-slate-300">
+            <span>
+              Decorrido no tempo <strong className="tabular-nums text-white">{r.decorrido}</strong>
+            </span>
+            <span>·</span>
+            <span>
+              No jogo <strong className="tabular-nums text-white">{r.total}</strong>
+            </span>
+          </div>
+        )}
+        {(sit === 'rodando' || r.anunciado) && (
+          <div className="mt-2 flex justify-center">
+            <button
+              type="button"
+              disabled={sit !== 'rodando'}
+              onClick={() => setPainel({ tipo: 'acrescimo' })}
+              className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${
+                r.passouDoAcrescimo
+                  ? 'bg-red-500/20 text-red-200 ring-red-400'
+                  : r.anunciado
+                    ? 'bg-amber-400/15 text-amber-200 ring-amber-400'
+                    : 'text-slate-300 ring-slate-600'
+              }`}
+            >
+              {r.anunciado
+                ? `Acréscimo +${r.anunciado} min${r.passouDoAcrescimo ? ' · acabou' : ''}`
+                : '+ Acréscimo'}
+            </button>
+          </div>
+        )}
         <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center">
           <span className="truncate text-sm font-semibold">{config?.nomeTime || 'Nós'}</span>
           <span className="text-3xl font-bold tabular-nums" aria-label="Placar">
@@ -215,11 +254,27 @@ export default function AoVivoPage() {
 
       <p className="text-sm text-slate-600">
         {sit === 'antes'
-          ? 'Confira quem começa em campo e toque em Iniciar quando o jogo começar.'
+          ? 'Monte quem começa em campo e toque em Iniciar quando o jogo começar.'
           : jogando
-            ? 'Arraste do banco para cima de quem sai para substituir. Toque numa atleta para gol, cartão ou desarme.'
+            ? 'Toque numa atleta para registrar gol, assistência, desarme, defesa ou cartão. Arraste do banco para cima de quem sai para substituir.'
             : 'Jogo encerrado. Confira os minutos e dê as notas no lançamento.'}
       </p>
+
+      {sit === 'antes' && (
+        <div className="grid grid-cols-[1fr_6rem] gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200">
+          <Campo rotulo="Adversário">
+            <Entrada value={jogo.adversario} onChange={(e) => mudarJogo({ adversario: e.target.value })} placeholder="Nome do time" />
+          </Campo>
+          <Campo rotulo="Duração (min)">
+            <Entrada
+              type="number"
+              inputMode="numeric"
+              value={jogo.duracaoMin}
+              onChange={(e) => mudarJogo({ duracaoMin: Math.max(1, Math.min(120, Number(e.target.value) || 1)) })}
+            />
+          </Campo>
+        </div>
+      )}
 
       {sit === 'antes' ? (
         <CampoLivre relacionadas={relacionadas} noCampo={noCampo} aoMudar={mudarEscalacao} cor={config?.corPrimaria} />
@@ -265,6 +320,7 @@ export default function AoVivoPage() {
           minutoAgora={minutoAgora}
           fechar={() => setPainel(null)}
           lance={lance}
+          gol={() => setPainel({ tipo: 'gol', autor: painel.id })}
           substituir={() => setPainel({ tipo: 'sub', sai: painel.id })}
           mudar={(fn) => mudarPart(painel.id, fn)}
         />
@@ -317,6 +373,40 @@ export default function AoVivoPage() {
           </Folha>
         ))}
 
+      {painel?.tipo === 'acrescimo' && (
+        <Folha titulo="Acréscimo anunciado" aoFechar={() => setPainel(null)}>
+          <p className="mb-3 text-sm text-slate-600">
+            Quantos minutos o árbitro deu no {r.tempo}º tempo? O relógio avisa quando acabar. Os minutos jogados contam o tempo real.
+          </p>
+          <div className="grid grid-cols-5 gap-2">
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((m) => (
+              <Botao
+                key={m}
+                variante={r.anunciado === m ? 'primario' : 'secundario'}
+                onClick={() => {
+                  mudarTudo(({ jogo, parts }) => ({ jogo: definirAcrescimo(jogo, m), parts }))
+                  setPainel(null)
+                }}
+              >
+                +{m}
+              </Botao>
+            ))}
+          </div>
+          {r.anunciado && (
+            <Botao
+              variante="secundario"
+              className="mt-3 w-full"
+              onClick={() => {
+                mudarTudo(({ jogo, parts }) => ({ jogo: definirAcrescimo(jogo, 0), parts }))
+                setPainel(null)
+              }}
+            >
+              Tirar acréscimo
+            </Botao>
+          )}
+        </Folha>
+      )}
+
       {painel?.tipo === 'confirmar' && (
         <Folha titulo={painel.acao === 'encerrar' ? 'Encerrar o jogo?' : 'Fim do 1º tempo?'} aoFechar={() => setPainel(null)}>
           <p className="mb-4 text-sm text-slate-600">
@@ -365,6 +455,7 @@ function PainelAtleta({
   minutoAgora,
   fechar,
   lance,
+  gol,
   substituir,
   mudar,
 }: {
@@ -373,6 +464,7 @@ function PainelAtleta({
   minutoAgora: number
   fechar: () => void
   lance: (pedido: Pedido) => void
+  gol: () => void
   substituir: () => void
   mudar: (fn: (p: Participacao) => Participacao) => void
 }) {
@@ -385,7 +477,7 @@ function PainelAtleta({
         {p.amarelos > 0 && ` · ${p.amarelos} amarelo`}
       </p>
       <div className="grid grid-cols-2 gap-2">
-        <Botao onClick={() => lance({ tipo: 'GOL', atletaId: id })}>Gol</Botao>
+        <Botao onClick={gol}>Gol</Botao>
         <Botao variante="secundario" onClick={substituir}>
           Substituir
         </Botao>
@@ -399,6 +491,7 @@ function PainelAtleta({
         </Botao>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-y-3 border-t border-slate-100 pt-4">
+        <Contador rotulo="Assistências" valor={p.assistencias} aoMudar={(v) => mudar((x) => ({ ...x, assistencias: v }))} />
         <Contador rotulo="Desarmes" valor={p.desarmes} aoMudar={(v) => mudar((x) => ({ ...x, desarmes: v }))} />
         <Contador rotulo="Defesas" valor={p.defesas} aoMudar={(v) => mudar((x) => ({ ...x, defesas: v }))} />
       </div>

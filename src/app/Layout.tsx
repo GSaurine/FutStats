@@ -7,7 +7,7 @@ import PrimeiraCategoria from '../features/categorias/PrimeiraCategoria'
 
 const ABAS = [
   { to: '/', label: 'Início', Icone: IconeInicio },
-  { to: '/jogos', label: 'Jogos', Icone: IconeJogos },
+  { to: '/jogos', label: 'Ao vivo', Icone: IconeJogos },
   { to: '/elenco', label: 'Elenco', Icone: IconeElenco },
   { to: '/estatisticas', label: 'Números', Icone: IconeNumeros },
   { to: '/ajustes', label: 'Ajustes', Icone: IconeAjustes },

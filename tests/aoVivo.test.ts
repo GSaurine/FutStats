@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  desfazerUltimo, emCampo, minutoNoRelogio, encerrarJogo, encerrarTempo, iniciarTempo, maisPerto, minutoRegistro, novoAoVivo,
+  definirAcrescimo, desfazerUltimo, emCampo, minutoNoRelogio, encerrarJogo, encerrarTempo, iniciarTempo, maisPerto, minutoRegistro, novoAoVivo,
   registrarLance, relogio, situacao,
 } from '../src/domain/aoVivo'
 import { minutosJogados, novaParticipacao } from '../src/domain/jogo'
@@ -34,8 +34,11 @@ describe('cronômetro', () => {
   })
   it('relógio mostra o tempo do jogo e o acréscimo; o intervalo não conta', () => {
     let { jogo, parts } = inicio()
-    expect(relogio(jogo.aoVivo!, 70, T0 + 12 * MIN + 5000)).toEqual({ tempo: 1, texto: '12:05', acrescimo: null })
-    expect(relogio(jogo.aoVivo!, 70, T0 + 37 * MIN)).toEqual({ tempo: 1, texto: '35:00', acrescimo: '+02:00' })
+    expect(relogio(jogo.aoVivo!, 70, T0 + 12 * MIN + 5000)).toMatchObject({ tempo: 1, texto: '12:05', acrescimo: null, decorrido: '12:05' })
+    expect(relogio(jogo.aoVivo!, 70, T0 + 37 * MIN)).toMatchObject({ tempo: 1, texto: '35:00', acrescimo: '+02:00', anunciado: null })
+    jogo = definirAcrescimo(jogo, 3)
+    expect(relogio(jogo.aoVivo!, 70, T0 + 37 * MIN)).toMatchObject({ anunciado: 3, passouDoAcrescimo: false })
+    expect(relogio(jogo.aoVivo!, 70, T0 + 38 * MIN)).toMatchObject({ passouDoAcrescimo: true })
     jogo = encerrarTempo(jogo, T0 + 37 * MIN)
     ;({ jogo, parts } = iniciarTempo(jogo, parts, T0 + 52 * MIN))
     expect(relogio(jogo.aoVivo!, 70, T0 + 62 * MIN).texto).toBe('45:00')

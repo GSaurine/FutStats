@@ -31,6 +31,11 @@ export function minutoRegistro(av: AoVivo, agora: number): number {
  * O que o relógio mostra: cada tempo começa na sua parte da duração (0 e 35 num jogo de 70)
  * e o que passar da duração do tempo aparece como acréscimo.
  */
+const formatar = (min: number) => {
+  const seg = Math.floor(min * 60)
+  return `${String(Math.floor(seg / 60)).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`
+}
+
 export function relogio(av: AoVivo, duracaoMin: number, agora: number) {
   const n = Math.max(1, av.tempos.length)
   const atual = av.tempos.at(-1)
@@ -39,12 +44,31 @@ export function relogio(av: AoVivo, duracaoMin: number, agora: number) {
   const base = (n - 1) * porTempo
   const normal = Math.min(decorrido, porTempo)
   const acrescimo = Math.max(0, decorrido - porTempo)
-  const total = base + normal
-  const fmt = (min: number) => {
-    const seg = Math.floor(min * 60)
-    return `${String(Math.floor(seg / 60)).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`
+  const anunciado = atual?.acrescimo
+  return {
+    tempo: n,
+    texto: formatar(base + normal),
+    acrescimo: acrescimo >= 1 / 60 ? `+${formatar(acrescimo)}` : null,
+    /** acréscimo anunciado pelo treinador (minutos), se houver */
+    anunciado: anunciado && anunciado > 0 ? anunciado : null,
+    /** passou do acréscimo anunciado: hora de apitar */
+    passouDoAcrescimo: !!anunciado && acrescimo >= anunciado,
+    /** tempo decorrido neste tempo, desde o apito */
+    decorrido: formatar(decorrido),
+    /** bola rolando no jogo todo */
+    total: formatar(minutosDeBola(av, agora)),
   }
-  return { tempo: n, texto: fmt(total), acrescimo: acrescimo >= 1 / 60 ? `+${fmt(acrescimo)}` : null }
+}
+
+/** Guarda o acréscimo anunciado no tempo atual (0 apaga). */
+export function definirAcrescimo(jogo: Jogo, minutos: number): Jogo {
+  const av = jogo.aoVivo!
+  const ultimo = av.tempos.length - 1
+  if (ultimo < 0) return jogo
+  return {
+    ...jogo,
+    aoVivo: { ...av, tempos: av.tempos.map((t, i) => (i === ultimo ? { ...t, acrescimo: minutos > 0 ? minutos : undefined } : t)) },
+  }
 }
 
 export function iniciarTempo(jogo: Jogo, parts: Participacao[], agora: number): { jogo: Jogo; parts: Participacao[] } {
