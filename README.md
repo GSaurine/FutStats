@@ -39,6 +39,6 @@ tests/        testes (Vitest)
 ## Fases
 
 - [x] Fase 1: app instalável, banco local, categorias, elenco, backup
-- [ ] Fase 2: campo livre com arrastar
+- [x] Fase 2: campo livre com arrastar (prévia em Jogos > Testar o campo livre)
 - [ ] Fase 3: lançamento pós-jogo
 - [ ] Fase 4: estatísticas e exportação para Excel

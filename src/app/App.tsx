@@ -4,6 +4,7 @@ import InicioPage from '../features/inicio/InicioPage'
 import ElencoPage from '../features/elenco/ElencoPage'
 import AtletaPage from '../features/elenco/AtletaPage'
 import JogosPage from '../features/jogos/JogosPage'
+import PreviaCampoPage from '../features/campo/PreviaCampoPage'
 import EstatisticasPage from '../features/estatisticas/EstatisticasPage'
 import AjustesPage from '../features/ajustes/AjustesPage'
 
@@ -16,6 +17,7 @@ export default function App() {
           <Route path="elenco" element={<ElencoPage />} />
           <Route path="elenco/:atletaId" element={<AtletaPage />} />
           <Route path="jogos" element={<JogosPage />} />
+          <Route path="jogos/campo" element={<PreviaCampoPage />} />
           <Route path="estatisticas" element={<EstatisticasPage />} />
           <Route path="ajustes" element={<AjustesPage />} />
           <Route path="*" element={<InicioPage />} />
