@@ -2,14 +2,15 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { trocarCategoria, useCategoriaAtiva, useCategorias } from './useCategoriaAtiva'
+import { IconeAjustes, IconeElenco, IconeInicio, IconeJogos, IconeNumeros } from '../ui/Icones'
 import PrimeiraCategoria from '../features/categorias/PrimeiraCategoria'
 
 const ABAS = [
-  { to: '/', label: 'Início', icone: '🏠' },
-  { to: '/jogos', label: 'Jogos', icone: '⚽' },
-  { to: '/elenco', label: 'Elenco', icone: '👥' },
-  { to: '/estatisticas', label: 'Números', icone: '📊' },
-  { to: '/ajustes', label: 'Ajustes', icone: '⚙️' },
+  { to: '/', label: 'Início', Icone: IconeInicio },
+  { to: '/jogos', label: 'Jogos', Icone: IconeJogos },
+  { to: '/elenco', label: 'Elenco', Icone: IconeElenco },
+  { to: '/estatisticas', label: 'Números', Icone: IconeNumeros },
+  { to: '/ajustes', label: 'Ajustes', Icone: IconeAjustes },
 ]
 
 export default function Layout() {
@@ -60,9 +61,7 @@ export default function Layout() {
               `flex flex-1 flex-col items-center gap-0.5 py-2 text-xs ${isActive ? 'font-semibold text-time' : 'text-slate-500'}`
             }
           >
-            <span className="text-xl leading-none" aria-hidden>
-              {aba.icone}
-            </span>
+            <aba.Icone />
             {aba.label}
           </NavLink>
         ))}

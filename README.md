@@ -1,8 +1,8 @@
 # FutStats
 
-App para o treinador registrar os jogos do time de futebol feminino: elenco por categoria, quem jogou, minutos, gols, assistências, desarmes, defesas, cartões e nota de cada atleta. Funciona offline e guarda tudo no próprio celular.
+App para treinadores de futebol registrarem os jogos do time: elenco por categoria, quem jogou, minutos, gols, assistências, desarmes, defesas, cartões e nota de cada atleta. Funciona offline e guarda tudo no próprio celular.
 
-Plano do produto e plano técnico: documento "FutStats: plano do app de estatísticas de futebol feminino".
+Plano do produto e plano técnico: documento "FutStats: plano do app de estatísticas para treinadores".
 
 ## Rodar no computador
 
@@ -39,6 +39,6 @@ tests/        testes (Vitest)
 ## Fases
 
 - [x] Fase 1: app instalável, banco local, categorias, elenco, backup
-- [x] Fase 2: campo livre com arrastar (prévia em Jogos > Testar o campo livre)
-- [ ] Fase 3: lançamento pós-jogo
+- [x] Fase 2: campo livre com arrastar
+- [x] Fase 3: lançamento pós-jogo (rascunho automático, validações, resumo)
 - [ ] Fase 4: estatísticas e exportação para Excel

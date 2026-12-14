@@ -4,10 +4,10 @@ export type Posicao = 'GOL' | 'DEF' | 'MEI' | 'ATA'
 export type PeDominante = 'D' | 'E' | 'AMBOS'
 
 export const POSICOES: Record<Posicao, string> = {
-  GOL: 'Goleira',
-  DEF: 'Defensora',
-  MEI: 'Meio-campista',
-  ATA: 'Atacante',
+  GOL: 'Gol',
+  DEF: 'Defesa',
+  MEI: 'Meio-campo',
+  ATA: 'Ataque',
 }
 
 export const PES: Record<PeDominante, string> = {
@@ -50,6 +50,7 @@ export interface Jogo {
   golsPro: number
   golsContra: number
   observacoes?: string
+  rascunho?: boolean // true enquanto o lançamento não foi concluído
 }
 
 export interface Participacao {

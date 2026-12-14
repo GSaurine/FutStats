@@ -14,7 +14,7 @@ describe('limitarPonto', () => {
 describe('pontoSugerido', () => {
   const posicoes: Record<string, Posicao | undefined> = { g: 'GOL', d1: 'DEF', d2: 'DEF', m: 'MEI', s: undefined }
   const posicaoDe = (id: string) => posicoes[id]
-  it('goleira vai para baixo, no meio', () => {
+  it('quem é do gol vai para baixo, no meio', () => {
     expect(pontoSugerido('GOL', [], posicaoDe)).toEqual({ x: 50, y: 92 })
   })
   it('espalha quem é do mesmo setor', () => {

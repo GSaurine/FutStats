@@ -16,7 +16,7 @@ export default defineConfig({
       manifest: {
         name: 'FutStats',
         short_name: 'FutStats',
-        description: 'Estatísticas do time de futebol feminino',
+        description: 'Estatísticas de jogos e atletas para treinadores de futebol',
         lang: 'pt-BR',
         start_url: './',
         scope: './',

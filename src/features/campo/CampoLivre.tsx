@@ -26,11 +26,16 @@ export function CampoLivre({
   noCampo,
   aoMudar,
   cor = '#15803d',
+  somenteLeitura = false,
+  aoTocarAtleta,
 }: {
   relacionadas: Atleta[]
   noCampo: NoCampo[]
-  aoMudar: (noCampo: NoCampo[]) => void
+  aoMudar?: (noCampo: NoCampo[]) => void
   cor?: string
+  /** só mostra o campo, sem banco e sem arrastar */
+  somenteLeitura?: boolean
+  aoTocarAtleta?: (id: Id) => void
 }) {
   const campoRef = useRef<HTMLDivElement>(null)
   const [arrasto, setArrasto] = useState<Arrasto | null>(null)
@@ -49,7 +54,8 @@ export function CampoLivre({
     arrastoRef.current = null
     setArrasto(null)
     if (!a) return
-    const { noCampo, relacionadas, aoMudar } = estado.current
+    const { noCampo, relacionadas, aoMudar: mudarOriginal } = estado.current
+    const aoMudar = mudarOriginal ?? (() => {})
     const sem = noCampo.filter((n) => n.atletaId !== a.atletaId)
     if (!a.moveu) {
       // toque simples numa atleta do banco: entra na linha da posição dela
@@ -105,7 +111,7 @@ export function CampoLivre({
       <div
         ref={campoRef}
         className="relative mx-auto overflow-hidden rounded-xl shadow-inner"
-        style={{ aspectRatio: '68 / 105', width: 'min(100%, calc(55vh * 68 / 105))' }}
+        style={{ aspectRatio: '68 / 105', width: `min(100%, calc(${somenteLeitura ? 48 : 55}vh * 68 / 105))` }}
       >
         <Gramado />
         {noCampo.map((n) => {
@@ -118,17 +124,23 @@ export function CampoLivre({
               className="absolute -translate-x-1/2 -translate-y-1/2"
               style={{ left: `${n.x}%`, top: `${n.y}%`, opacity: escondida ? 0.25 : 1 }}
             >
-              <Ficha atleta={atleta} cor={cor} aoTocar={(e) => iniciar(e, n.atletaId, 'campo')} claro />
+              <Ficha
+                atleta={atleta}
+                cor={cor}
+                aoTocar={somenteLeitura ? (aoTocarAtleta ? () => aoTocarAtleta(n.atletaId) : undefined) : (e) => iniciar(e, n.atletaId, 'campo')}
+                claro
+              />
             </div>
           )
         })}
-        {noCampo.length === 0 && (
+        {noCampo.length === 0 && !somenteLeitura && (
           <p className="absolute inset-x-6 top-1/2 -translate-y-1/2 rounded-xl bg-black/35 p-3 text-center text-sm text-white">
             Arraste as atletas do banco para onde elas jogaram, ou toque numa delas.
           </p>
         )}
       </div>
 
+      {!somenteLeitura && (
       <div className="mt-3">
         <p className="mb-2 text-sm font-semibold text-slate-600">
           Banco <span className="font-normal text-slate-400">({banco.length})</span>
@@ -146,6 +158,7 @@ export function CampoLivre({
           )}
         </div>
       </div>
+      )}
 
       {arrastando && arrasto && (
         <div

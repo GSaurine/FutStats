@@ -4,18 +4,20 @@ import { db } from '../../db/db'
 import { useCategoriaAtiva } from '../../app/useCategoriaAtiva'
 import { Cartao } from '../../ui/ui'
 import { precisaDeBackup } from '../ajustes/lembreteBackup'
+import { resultado } from '../../domain/jogo'
+import { COR_RESULTADO, dataCurta } from '../jogos/formato'
 
 export default function InicioPage() {
   const categoria = useCategoriaAtiva()
   const dados = useLiveQuery(async () => {
     if (!categoria) return null
-    const [atletas, jogos, config] = await Promise.all([
+    const [atletas, concluidos, config] = await Promise.all([
       db.atletas.where('categoriaId').equals(categoria.id).filter((a) => a.ativa).count(),
-      db.jogos.where('categoriaId').equals(categoria.id).count(),
+      db.jogos.where('[categoriaId+data]').between([categoria.id, ''], [categoria.id, '\uffff']).reverse().filter((j) => !j.rascunho).toArray(),
       db.configuracao.get('app'),
     ])
     const totalJogos = await db.jogos.count()
-    return { atletas, jogos, lembrarBackup: precisaDeBackup(config?.ultimoBackupEm, totalJogos) }
+    return { atletas, jogos: concluidos.length, ultimo: concluidos[0], lembrarBackup: precisaDeBackup(config?.ultimoBackupEm, totalJogos) }
   }, [categoria?.id])
 
   if (!categoria || !dados) return null
@@ -47,6 +49,23 @@ export default function InicioPage() {
           </Cartao>
         </Link>
       </div>
+
+      {dados.ultimo && (
+        <Link to={`/jogos/${dados.ultimo.id}`} className="block">
+          <Cartao className="flex items-center gap-3">
+            <span className={`flex h-9 w-9 items-center justify-center rounded-lg font-bold ${COR_RESULTADO[resultado(dados.ultimo)]}`}>
+              {resultado(dados.ultimo)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-slate-500">Último jogo · {dataCurta(dados.ultimo.data)}</p>
+              <p className="truncate font-semibold">{dados.ultimo.adversario}</p>
+            </div>
+            <span className="text-xl font-black tabular-nums">
+              {dados.ultimo.golsPro} × {dados.ultimo.golsContra}
+            </span>
+          </Cartao>
+        </Link>
+      )}
 
       {dados.atletas === 0 && (
         <Cartao>
