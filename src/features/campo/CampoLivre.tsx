@@ -14,6 +14,15 @@ interface Arrasto {
   moveu: boolean
 }
 
+export interface Soltura {
+  atletaId: Id
+  origem: 'campo' | 'banco'
+  /** true quando foi só um toque, sem arrastar */
+  toque: boolean
+  /** onde soltou, em % do campo; null quando soltou fora do campo */
+  ponto: { x: number; y: number } | null
+}
+
 const LIMIAR_ARRASTO = 6 // px antes de um toque virar arrasto
 
 /**
@@ -28,6 +37,9 @@ export function CampoLivre({
   cor = '#15803d',
   somenteLeitura = false,
   aoTocarAtleta,
+  aoSoltar,
+  rotuloBanco = 'Banco',
+  marcada,
 }: {
   relacionadas: Atleta[]
   noCampo: NoCampo[]
@@ -36,13 +48,18 @@ export function CampoLivre({
   /** só mostra o campo, sem banco e sem arrastar */
   somenteLeitura?: boolean
   aoTocarAtleta?: (id: Id) => void
+  /** quando dado, quem usa o campo decide o que cada toque ou arrasto faz (jogo ao vivo) */
+  aoSoltar?: (s: Soltura) => void
+  rotuloBanco?: string
+  /** atleta destacada (por exemplo, a escolhida para sair) */
+  marcada?: Id
 }) {
   const campoRef = useRef<HTMLDivElement>(null)
   const [arrasto, setArrasto] = useState<Arrasto | null>(null)
   const arrastoRef = useRef<Arrasto | null>(null)
-  const estado = useRef({ noCampo, relacionadas, aoMudar })
+  const estado = useRef({ noCampo, relacionadas, aoMudar, aoSoltar })
   useLayoutEffect(() => {
-    estado.current = { noCampo, relacionadas, aoMudar }
+    estado.current = { noCampo, relacionadas, aoMudar, aoSoltar }
   })
 
   const porId = new Map(relacionadas.map((a) => [a.id, a]))
@@ -54,7 +71,15 @@ export function CampoLivre({
     arrastoRef.current = null
     setArrasto(null)
     if (!a) return
-    const { noCampo, relacionadas, aoMudar: mudarOriginal } = estado.current
+    const { noCampo, relacionadas, aoMudar: mudarOriginal, aoSoltar } = estado.current
+    if (aoSoltar) {
+      const r = campoRef.current?.getBoundingClientRect()
+      const dentro = r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
+      const ponto =
+        r && dentro ? limitarPonto({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 }) : null
+      aoSoltar({ atletaId: a.atletaId, origem: a.origem, toque: !a.moveu, ponto })
+      return
+    }
     const aoMudar = mudarOriginal ?? (() => {})
     const sem = noCampo.filter((n) => n.atletaId !== a.atletaId)
     if (!a.moveu) {
@@ -127,6 +152,7 @@ export function CampoLivre({
               <Ficha
                 atleta={atleta}
                 cor={cor}
+                marcada={marcada === n.atletaId}
                 aoTocar={somenteLeitura ? (aoTocarAtleta ? () => aoTocarAtleta(n.atletaId) : undefined) : (e) => iniciar(e, n.atletaId, 'campo')}
                 claro
               />
@@ -143,7 +169,7 @@ export function CampoLivre({
       {!somenteLeitura && (
       <div className="mt-3">
         <p className="mb-2 text-sm font-semibold text-slate-600">
-          Banco <span className="font-normal text-slate-400">({banco.length})</span>
+          {rotuloBanco} <span className="font-normal text-slate-400">({banco.length})</span>
           <span className="ml-2 font-normal text-slate-400">· {noCampo.length} em campo</span>
         </p>
         <div className="flex min-h-16 flex-wrap gap-x-2 gap-y-3 rounded-xl bg-slate-100 p-3">
@@ -152,7 +178,7 @@ export function CampoLivre({
           ) : (
             banco.map((a) => (
               <div key={a.id} style={{ opacity: arrasto?.moveu && arrasto.atletaId === a.id ? 0.25 : 1 }}>
-                <Ficha atleta={a} cor={cor} aoTocar={(e) => iniciar(e, a.id, 'banco')} />
+                <Ficha atleta={a} cor={cor} marcada={marcada === a.id} aoTocar={(e) => iniciar(e, a.id, 'banco')} />
               </div>
             ))
           )}
@@ -177,11 +203,13 @@ function Ficha({
   cor,
   aoTocar,
   claro = false,
+  marcada = false,
 }: {
   atleta: Atleta
   cor: string
   aoTocar?: (e: ReactPointerEvent) => void
   claro?: boolean
+  marcada?: boolean
 }) {
   const foto = useObjectUrl(atleta.foto)
   return (
@@ -192,7 +220,9 @@ function Ficha({
       aria-label={atleta.nome}
     >
       <span
-        className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-white text-sm font-bold text-white shadow-md"
+        className={`flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 text-sm font-bold text-white shadow-md ${
+          marcada ? 'border-amber-300 ring-4 ring-amber-400' : 'border-white'
+        }`}
         style={{ backgroundColor: cor }}
       >
         {foto ? <img src={foto} alt="" className="h-full w-full object-cover" draggable={false} /> : (atleta.numero ?? '')}

@@ -86,5 +86,12 @@ export function useLancamento(jogoId: Id) {
     [mudarParts],
   )
 
-  return { dados, salvo, mudarJogo, mudarParts, mudarPart, gravar }
+  /** Muda jogo e participações juntos (o jogo ao vivo mexe nos dois a cada lance). */
+  const mudarTudo = useCallback(
+    (fn: (d: { jogo: Jogo; parts: Participacao[] }) => { jogo: Jogo; parts: Participacao[] }) =>
+      mudar((d) => ({ ...d, ...fn({ jogo: d.jogo, parts: d.parts }) })),
+    [mudar],
+  )
+
+  return { dados, salvo, mudarJogo, mudarParts, mudarPart, mudarTudo, gravar }
 }

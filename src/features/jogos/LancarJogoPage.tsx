@@ -43,6 +43,12 @@ export default function LancarJogoPage() {
   }
 
   const relacionadas = atletas.filter((a) => parts.some((p) => p.atletaId === a.id))
+  const aoVivoAberto = !!jogo.aoVivo && !jogo.aoVivo.encerrado && jogo.aoVivo.tempos.length > 0
+
+  async function irAoVivo() {
+    await gravar()
+    navegar(`/jogos/${jogo.id}/aovivo`)
+  }
 
   return (
     <div className="space-y-4">
@@ -56,6 +62,16 @@ export default function LancarJogoPage() {
         {jogo.rascunho ? 'Lançar jogo' : 'Editar jogo'}
         {jogo.adversario && <span className="font-normal text-slate-500"> · {jogo.adversario}</span>}
       </h1>
+
+      {aoVivoAberto && (
+        <Link
+          to={`/jogos/${jogo.id}/aovivo`}
+          className="flex items-center justify-between rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white"
+        >
+          <span>Jogo ao vivo em andamento</span>
+          <span>Voltar ao jogo →</span>
+        </Link>
+      )}
 
       <ol className="grid grid-cols-3 gap-2">
         {PASSOS.map((nome, i) => (
@@ -88,6 +104,17 @@ export default function LancarJogoPage() {
               aoMudar={(nc) => mudarParts((ps) => aplicarCampo(ps, nc, jogo.duracaoMin))}
               cor={cor}
             />
+            {jogo.rascunho && !jogo.aoVivo?.encerrado && (
+              <div className="rounded-2xl bg-slate-900 p-4 text-white">
+                <p className="font-semibold">Vai acompanhar o jogo agora?</p>
+                <p className="mt-1 text-sm text-slate-300">
+                  Use o cronômetro: as substituições gravam sozinhas os minutos de cada atleta, e gols e cartões vão para a linha do tempo.
+                </p>
+                <Botao className="mt-3 w-full" onClick={() => void irAoVivo()}>
+                  ▶ {aoVivoAberto ? 'Voltar ao jogo ao vivo' : 'Jogo ao vivo'}
+                </Botao>
+              </div>
+            )}
           </>
         ))}
       {passo === 2 && (

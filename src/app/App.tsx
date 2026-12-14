@@ -5,6 +5,7 @@ import ElencoPage from '../features/elenco/ElencoPage'
 import AtletaPage from '../features/elenco/AtletaPage'
 import JogosPage from '../features/jogos/JogosPage'
 import LancarJogoPage from '../features/jogos/LancarJogoPage'
+import AoVivoPage from '../features/aovivo/AoVivoPage'
 import ResumoJogoPage from '../features/jogos/ResumoJogoPage'
 import EstatisticasPage from '../features/estatisticas/EstatisticasPage'
 import AjustesPage from '../features/ajustes/AjustesPage'
@@ -20,6 +21,7 @@ export default function App() {
           <Route path="jogos" element={<JogosPage />} />
           <Route path="jogos/:jogoId" element={<ResumoJogoPage />} />
           <Route path="jogos/:jogoId/editar" element={<LancarJogoPage />} />
+          <Route path="jogos/:jogoId/aovivo" element={<AoVivoPage />} />
           <Route path="estatisticas" element={<EstatisticasPage />} />
           <Route path="ajustes" element={<AjustesPage />} />
           <Route path="*" element={<InicioPage />} />

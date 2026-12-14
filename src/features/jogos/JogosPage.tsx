@@ -61,7 +61,7 @@ export default function JogosPage() {
           {rascunhos.map((j) => (
             <li key={j.id}>
               <Link
-                to={`/jogos/${j.id}/editar`}
+                to={j.aoVivo && !j.aoVivo.encerrado ? `/jogos/${j.id}/aovivo` : `/jogos/${j.id}/editar`}
                 className="flex items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200"
               >
                 <span className="text-xs font-bold uppercase text-amber-700">Rascunho</span>

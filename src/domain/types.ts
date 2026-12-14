@@ -51,6 +51,39 @@ export interface Jogo {
   golsContra: number
   observacoes?: string
   rascunho?: boolean // true enquanto o lançamento não foi concluído
+  aoVivo?: AoVivo // preenchido quando o jogo foi registrado com o cronômetro
+}
+
+/** Um tempo do jogo marcado pelo cronômetro: horários reais (ms) de início e fim. */
+export interface TempoDeJogo {
+  inicio: number
+  fim?: number
+}
+
+export type TipoLance = 'SUB' | 'ENTRADA' | 'SAIDA' | 'GOL' | 'GOL_SOFRIDO' | 'AMARELO' | 'VERMELHO'
+
+export interface Lance {
+  id: string
+  tipo: TipoLance
+  minuto: number // minuto de bola rolando (soma dos tempos)
+  tempo: number // 1 ou 2
+  atletaId?: Id // quem marcou, recebeu cartão ou saiu
+  outraId?: Id // quem deu a assistência ou quem entrou
+  /** estado anterior das participações afetadas e do placar, para desfazer */
+  antes: { parts: Participacao[]; golsPro: number; golsContra: number; posicoes: Record<Id, { x: number; y: number }> }
+}
+
+export interface AoVivo {
+  tempos: TempoDeJogo[]
+  /** onde cada atleta em campo está agora */
+  posicoes: Record<Id, { x: number; y: number }>
+  lances: Lance[]
+  encerrado?: boolean
+}
+
+export interface PeriodoEmCampo {
+  de: number
+  ate: number | null // null = ainda em campo
 }
 
 export interface Participacao {
@@ -69,6 +102,8 @@ export interface Participacao {
   amarelos: 0 | 1 | 2
   vermelho: boolean
   nota?: number // 0.0 a 10.0, uma casa decimal
+  /** só no jogo ao vivo: cada entrada e saída, para quem sai e volta */
+  periodos?: PeriodoEmCampo[]
 }
 
 export interface Configuracao {

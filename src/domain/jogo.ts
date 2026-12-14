@@ -20,7 +20,8 @@ export function novaParticipacao(jogoId: Id, atletaId: Id): Participacao {
 
 export const jogou = (p: Pick<Participacao, 'entrouMin'>) => p.entrouMin !== null
 
-export function minutosJogados(p: Pick<Participacao, 'entrouMin' | 'saiuMin'>): number {
+export function minutosJogados(p: Pick<Participacao, 'entrouMin' | 'saiuMin' | 'periodos'>): number {
+  if (p.periodos?.length) return p.periodos.reduce((s, x) => s + Math.max(0, (x.ate ?? x.de) - x.de), 0)
   if (p.entrouMin === null || p.saiuMin === null) return 0
   return Math.max(0, p.saiuMin - p.entrouMin)
 }
@@ -33,17 +34,19 @@ export function aplicarCampo(parts: Participacao[], noCampo: NoCampo[], duracaoM
   const lugar = new Map(noCampo.map((n) => [n.atletaId, n]))
   return parts.map((p) => {
     const n = lugar.get(p.atletaId)
+    if (n && p.titular) return { ...p, x: n.x, y: n.y } // só mudou de lugar: mantém minutos e períodos
     if (n) {
       return {
         ...p,
+        periodos: undefined,
         titular: true,
         entrouMin: 0,
-        saiuMin: p.titular ? p.saiuMin ?? duracaoMin : duracaoMin,
+        saiuMin: duracaoMin,
         x: n.x,
         y: n.y,
       }
     }
-    if (p.titular) return { ...p, titular: false, entrouMin: null, saiuMin: null, x: undefined, y: undefined }
+    if (p.titular) return { ...p, titular: false, entrouMin: null, saiuMin: null, x: undefined, y: undefined, periodos: undefined }
     return p
   })
 }
@@ -56,8 +59,8 @@ export function noCampoDe(parts: Participacao[]): NoCampo[] {
 
 /** Reserva que entrou: começa no minuto informado e fica até o fim, a menos que já tenha saída. */
 export function marcarEntrada(p: Participacao, entrouMin: number | null, duracaoMin: number): Participacao {
-  if (entrouMin === null) return { ...p, entrouMin: null, saiuMin: null }
-  return { ...p, entrouMin, saiuMin: p.saiuMin ?? duracaoMin }
+  if (entrouMin === null) return { ...p, entrouMin: null, saiuMin: null, periodos: undefined }
+  return { ...p, entrouMin, saiuMin: p.saiuMin ?? duracaoMin, periodos: undefined }
 }
 
 /** Dois amarelos viram vermelho. */
@@ -116,7 +119,8 @@ export function validarLancamento(jogo: Jogo, parts: Participacao[], atletas: Pi
     if (p.saiuMin !== null && p.entrouMin !== null && p.saiuMin < p.entrouMin) {
       avisos.push({ atletaId: p.atletaId, texto: `${nome(p.atletaId)} saiu antes de entrar.` })
     }
-    if ((p.saiuMin ?? 0) > jogo.duracaoMin || (p.entrouMin ?? 0) > jogo.duracaoMin) {
+    // no jogo ao vivo os minutos incluem os acréscimos, então podem passar da duração
+    if (!jogo.aoVivo && ((p.saiuMin ?? 0) > jogo.duracaoMin || (p.entrouMin ?? 0) > jogo.duracaoMin)) {
       avisos.push({ atletaId: p.atletaId, texto: `${nome(p.atletaId)} tem minuto maior que a duração do jogo (${jogo.duracaoMin}).` })
     }
     if (p.nota === undefined) avisos.push({ atletaId: p.atletaId, texto: `${nome(p.atletaId)} jogou e está sem nota.` })

@@ -42,4 +42,4 @@ tests/        testes (Vitest)
 - [x] Fase 2: campo livre com arrastar
 - [x] Fase 3: lançamento pós-jogo (rascunho automático, validações, resumo)
 - [x] Fase 4: estatísticas e exportação para Excel
-- [ ] Fase 5: cronômetro e substituições ao vivo
+- [x] Fase 5: cronômetro e substituições ao vivo

@@ -4,6 +4,8 @@ import { db } from '../../db/db'
 import { apagarJogo } from '../../db/jogos'
 import { formatarNota, jogou, minutosJogados, noCampoDe, resultado } from '../../domain/jogo'
 import { CampoLivre } from '../campo/CampoLivre'
+import { LinhaDoTempo } from '../aovivo/LinhaDoTempo'
+import { nomeCurto } from '../../domain/campo'
 import { Botao, Cartao, Vazio } from '../../ui/ui'
 import { COR_RESULTADO, dataCurta, MANDO } from './formato'
 
@@ -115,6 +117,19 @@ export default function ResumoJogoPage() {
           Relacionadas que não entraram:{' '}
           {naoEntraram.map((p) => porId.get(p.atletaId)?.apelido || porId.get(p.atletaId)?.nome).join(', ')}
         </p>
+      )}
+      {jogo.aoVivo && jogo.aoVivo.lances.length > 0 && (
+        <section>
+          <h2 className="mb-2 font-bold">Linha do tempo</h2>
+          <LinhaDoTempo
+            aoVivo={jogo.aoVivo}
+            duracaoMin={jogo.duracaoMin}
+            nome={(id) => {
+              const a = id ? porId.get(id) : undefined
+              return a ? nomeCurto(a) : '?'
+            }}
+          />
+        </section>
       )}
       {jogo.observacoes && <Cartao className="text-sm">{jogo.observacoes}</Cartao>}
 

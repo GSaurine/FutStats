@@ -113,9 +113,9 @@ function CartaoAtleta({
                 <span className="mt-0.5 flex h-9 items-center text-lg font-bold text-slate-400">0</span>
               </div>
             ) : (
-              <Minuto rotulo="Entrou (min)" valor={p.entrouMin} aoMudar={(v) => mudar((x) => ({ ...x, entrouMin: v }))} />
+              <Minuto rotulo="Entrou (min)" valor={p.entrouMin} aoMudar={(v) => mudar((x) => ({ ...x, entrouMin: v, periodos: undefined }))} />
             )}
-            <Minuto rotulo="Saiu (min)" valor={p.saiuMin} aoMudar={(v) => mudar((x) => ({ ...x, saiuMin: v }))} />
+            <Minuto rotulo="Saiu (min)" valor={p.saiuMin} aoMudar={(v) => mudar((x) => ({ ...x, saiuMin: v, periodos: undefined }))} />
             <label className="flex flex-col items-center">
               <span className="text-xs text-slate-500">Nota (0 a 10)</span>
               <input
@@ -133,6 +133,11 @@ function CartaoAtleta({
               />
             </label>
           </div>
+          {p.periodos && p.periodos.length > 1 && (
+            <p className="mt-2 text-center text-xs text-slate-500">
+              Em campo: {p.periodos.map((x) => `${x.de}' a ${x.ate ?? '…'}'`).join(', ')}. Mudar os minutos acima apaga essas idas e voltas.
+            </p>
+          )}
           <div className="mt-3 grid grid-cols-2 gap-y-3">
             <Contador rotulo="Gols" valor={p.gols} aoMudar={(v) => mudar((x) => ({ ...x, gols: v }))} />
             <Contador rotulo="Assistências" valor={p.assistencias} aoMudar={(v) => mudar((x) => ({ ...x, assistencias: v }))} />
