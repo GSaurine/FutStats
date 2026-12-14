@@ -7,6 +7,7 @@ import { Avatar } from '../../ui/Avatar'
 import { Folha } from '../../ui/Folha'
 import { Botao, Cartao, Vazio } from '../../ui/ui'
 import { AtletaForm } from './AtletaForm'
+import { AtletaEstatisticas } from './AtletaEstatisticas'
 
 function idade(nascimento: string): number {
   const n = new Date(nascimento + 'T00:00:00')
@@ -76,7 +77,7 @@ export default function AtletaPage() {
         </Cartao>
       )}
 
-      <Vazio>As estatísticas da temporada aparecem aqui quando os jogos forem lançados.</Vazio>
+      <AtletaEstatisticas atleta={atleta} />
 
       <div className="grid grid-cols-2 gap-3">
         <Botao variante="secundario" onClick={() => setEditando(true)}>

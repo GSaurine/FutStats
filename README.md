@@ -41,4 +41,5 @@ tests/        testes (Vitest)
 - [x] Fase 1: app instalável, banco local, categorias, elenco, backup
 - [x] Fase 2: campo livre com arrastar
 - [x] Fase 3: lançamento pós-jogo (rascunho automático, validações, resumo)
-- [ ] Fase 4: estatísticas e exportação para Excel
+- [x] Fase 4: estatísticas e exportação para Excel
+- [ ] Fase 5: cronômetro e substituições ao vivo
