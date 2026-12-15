@@ -5,7 +5,7 @@ const MIN = 60_000
 export function novoAoVivo(parts: Participacao[]): AoVivo {
   const posicoes: AoVivo['posicoes'] = {}
   for (const p of parts) if (p.titular && p.x !== undefined && p.y !== undefined) posicoes[p.atletaId] = { x: p.x, y: p.y }
-  return { tempos: [], posicoes, lances: [] }
+  return { tempos: [], posicoes, lances: [], corrido: true }
 }
 
 export type Situacao = 'antes' | 'rodando' | 'intervalo' | 'encerrado'
@@ -39,7 +39,7 @@ const formatar = (min: number) => {
 export function relogio(av: AoVivo, duracaoMin: number, agora: number) {
   const n = Math.max(1, av.tempos.length)
   const atual = av.tempos.at(-1)
-  const porTempo = duracaoMin / 2
+  const porTempo = av.corrido ? duracaoMin : duracaoMin / 2
   const decorrido = atual ? ((atual.fim ?? agora) - atual.inicio) / MIN : 0
   const base = (n - 1) * porTempo
   const normal = Math.min(decorrido, porTempo)
@@ -238,6 +238,11 @@ export function desfazerUltimo(jogo: Jogo, parts: Participacao[]): { jogo: Jogo;
   }
 }
 
+/** Minutos em campo até `minutoAgora`, somando todas as entradas e saídas. */
+export function minutosAteAgora(p: Participacao, minutoAgora: number): number {
+  return (p.periodos ?? []).reduce((s, x) => s + Math.max(0, (x.ate ?? minutoAgora) - x.de), 0)
+}
+
 /** Mover uma atleta dentro do campo durante o jogo (não é lance, não vai para a linha do tempo). */
 export function moverNoCampo(jogo: Jogo, atletaId: Id, x: number, y: number): Jogo {
   const av = jogo.aoVivo!
@@ -261,7 +266,7 @@ export function maisPerto(posicoes: AoVivo['posicoes'], x: number, y: number, ra
 
 /** Minuto de um lance como o relógio mostrava: "12'", "35+2'" ou "40'" no 2º tempo. */
 export function minutoNoRelogio(av: AoVivo, lance: Pick<Lance, 'minuto' | 'tempo'>, duracaoMin: number): string {
-  const porTempo = duracaoMin / 2
+  const porTempo = av.corrido ? duracaoMin : duracaoMin / 2
   const antes = av.tempos.slice(0, lance.tempo - 1).reduce((s, t) => s + ((t.fim ?? t.inicio) - t.inicio) / MIN, 0)
   const dentro = Math.max(0, lance.minuto - Math.round(antes))
   const base = Math.round((lance.tempo - 1) * porTempo)

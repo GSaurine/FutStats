@@ -40,6 +40,7 @@ export function CampoLivre({
   aoSoltar,
   rotuloBanco = 'Banco',
   marcada,
+  legenda,
 }: {
   relacionadas: Atleta[]
   noCampo: NoCampo[]
@@ -53,6 +54,8 @@ export function CampoLivre({
   rotuloBanco?: string
   /** atleta destacada (por exemplo, a escolhida para sair) */
   marcada?: Id
+  /** texto pequeno sobre a ficha de cada atleta (por exemplo, minutos jogados) */
+  legenda?: Record<Id, string>
 }) {
   const campoRef = useRef<HTMLDivElement>(null)
   const [arrasto, setArrasto] = useState<Arrasto | null>(null)
@@ -153,6 +156,7 @@ export function CampoLivre({
                 atleta={atleta}
                 cor={cor}
                 marcada={marcada === n.atletaId}
+                legenda={legenda?.[n.atletaId]}
                 aoTocar={somenteLeitura ? (aoTocarAtleta ? () => aoTocarAtleta(n.atletaId) : undefined) : (e) => iniciar(e, n.atletaId, 'campo')}
                 claro
               />
@@ -178,7 +182,7 @@ export function CampoLivre({
           ) : (
             banco.map((a) => (
               <div key={a.id} style={{ opacity: arrasto?.moveu && arrasto.atletaId === a.id ? 0.25 : 1 }}>
-                <Ficha atleta={a} cor={cor} marcada={marcada === a.id} aoTocar={(e) => iniciar(e, a.id, 'banco')} />
+                <Ficha atleta={a} cor={cor} marcada={marcada === a.id} legenda={legenda?.[a.id]} aoTocar={(e) => iniciar(e, a.id, 'banco')} />
               </div>
             ))
           )}
@@ -204,21 +208,28 @@ function Ficha({
   aoTocar,
   claro = false,
   marcada = false,
+  legenda,
 }: {
   atleta: Atleta
   cor: string
   aoTocar?: (e: ReactPointerEvent) => void
   claro?: boolean
   marcada?: boolean
+  legenda?: string
 }) {
   const foto = useObjectUrl(atleta.foto)
   return (
     <div
-      className="flex w-14 cursor-grab touch-none flex-col items-center active:cursor-grabbing"
+      className="relative flex w-14 cursor-grab touch-none flex-col items-center active:cursor-grabbing"
       onPointerDown={aoTocar}
       role="button"
       aria-label={atleta.nome}
     >
+      {legenda && (
+        <span className="absolute -right-0.5 -top-1.5 z-10 rounded-full bg-slate-900 px-1.5 text-[10px] font-bold leading-4 text-white tabular-nums">
+          {legenda}
+        </span>
+      )}
       <span
         className={`flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 text-sm font-bold text-white shadow-md ${
           marcada ? 'border-amber-300 ring-4 ring-amber-400' : 'border-white'

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/db'
+import { apagarJogo } from '../../db/jogos'
 import { aplicarCampo, noCampoDe, validarLancamento, type Aviso } from '../../domain/jogo'
 import { CampoLivre } from '../campo/CampoLivre'
 import { Folha } from '../../ui/Folha'
@@ -17,7 +18,7 @@ export default function LancarJogoPage() {
   const [busca, setBusca] = useSearchParams()
   const navegar = useNavigate()
   const passo = Math.min(2, Math.max(0, Number(busca.get('passo') ?? 0)))
-  const { dados, salvo, mudarJogo, mudarParts, mudarPart, gravar } = useLancamento(jogoId)
+  const { dados, salvo, mudarJogo, mudarParts, mudarPart, gravar, descartar } = useLancamento(jogoId)
   const cor = useLiveQuery(async () => (await db.configuracao.get('app'))?.corPrimaria, [])
   const [avisos, setAvisos] = useState<Aviso[] | null>(null)
   const [marcadas, setMarcadas] = useState<Set<string>>(new Set())
@@ -29,6 +30,13 @@ export default function LancarJogoPage() {
   const irPara = (n: number) => {
     setBusca({ passo: String(n) }, { replace: true })
     document.querySelector('main')?.scrollTo(0, 0)
+  }
+
+  async function apagar() {
+    if (!confirm(`Apagar este jogo${jogo.adversario ? ` contra ${jogo.adversario}` : ''}? Isso não pode ser desfeito.`)) return
+    descartar()
+    await apagarJogo(jogo.id)
+    navegar('/jogos', { replace: true })
   }
 
   async function concluir(forcar = false) {
@@ -135,6 +143,10 @@ export default function LancarJogoPage() {
           <Botao onClick={() => void concluir()}>{jogo.rascunho ? 'Concluir' : 'Salvar'}</Botao>
         )}
       </div>
+
+      <button type="button" className="w-full pt-2 text-sm font-semibold text-red-700" onClick={() => void apagar()}>
+        Apagar este jogo
+      </button>
 
       {avisos && (
         <Folha titulo="Confira antes de concluir" aoFechar={() => setAvisos(null)}>

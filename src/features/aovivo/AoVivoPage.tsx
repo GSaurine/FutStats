@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/db'
+import { apagarJogo } from '../../db/jogos'
 import {
-  definirAcrescimo, desfazerUltimo, emCampo, encerrarJogo, minutoNoRelogio, encerrarTempo, iniciarTempo, maisPerto, minutoRegistro, moverNoCampo, novoAoVivo,
+  definirAcrescimo, desfazerUltimo, emCampo, encerrarJogo, minutoNoRelogio, minutosAteAgora, encerrarTempo, iniciarTempo, maisPerto, minutoRegistro, moverNoCampo, novoAoVivo,
   registrarLance, relogio, situacao, type Pedido,
 } from '../../domain/aoVivo'
 import { pontoSugerido, nomeCurto, type NoCampo } from '../../domain/campo'
@@ -27,15 +28,10 @@ type Painel =
   | { tipo: 'confirmar'; acao: 'fimTempo' | 'encerrar' }
   | { tipo: 'acrescimo' }
 
-/** Minutos em campo até agora, contando o período que ainda está aberto. */
-function minutosAteAgora(p: Participacao, minutoAgora: number) {
-  return (p.periodos ?? []).reduce((s, x) => s + Math.max(0, (x.ate ?? minutoAgora) - x.de), 0)
-}
-
 export default function AoVivoPage() {
   const { jogoId = '' } = useParams()
   const navegar = useNavigate()
-  const { dados, salvo, mudarJogo, mudarTudo, mudarPart, gravar } = useLancamento(jogoId)
+  const { dados, salvo, mudarJogo, mudarTudo, mudarPart, gravar, descartar } = useLancamento(jogoId)
   const config = useLiveQuery(() => db.configuracao.get('app'), [])
   const [painel, setPainel] = useState<Painel | null>(null)
   const [aviso, setAviso] = useState<{ texto: string; n: number } | null>(null)
@@ -123,8 +119,15 @@ export default function AoVivoPage() {
     if (sit === 'antes' || sit === 'intervalo') {
       mudarTudo(({ jogo, parts }) => iniciarTempo(jogo, parts, Date.now()))
     } else if (sit === 'rodando') {
-      setPainel({ tipo: 'confirmar', acao: av!.tempos.length >= 2 ? 'encerrar' : 'fimTempo' })
+      setPainel({ tipo: 'confirmar', acao: av!.corrido || av!.tempos.length >= 2 ? 'encerrar' : 'fimTempo' })
     }
+  }
+
+  async function apagar() {
+    if (!confirm(`Apagar este jogo${jogo.adversario ? ` contra ${jogo.adversario}` : ''}? Isso não pode ser desfeito.`)) return
+    descartar()
+    await apagarJogo(jogo.id)
+    navegar('/jogos', { replace: true })
   }
 
   async function confirmar(acao: 'fimTempo' | 'encerrar') {
@@ -145,12 +148,18 @@ export default function AoVivoPage() {
 
   const textoApito =
     sit === 'antes'
-      ? '▶ Iniciar 1º tempo'
+      ? av.corrido
+        ? '▶ Iniciar jogo'
+        : '▶ Iniciar 1º tempo'
       : sit === 'intervalo'
         ? `▶ Iniciar ${av.tempos.length + 1}º tempo`
-        : av.tempos.length >= 2
+        : av.corrido || av.tempos.length >= 2
           ? 'Encerrar jogo'
           : 'Fim do 1º tempo'
+
+  // minutos de cada atleta até agora, somando todas as vezes que entrou
+  const legenda: Record<Id, string> = {}
+  if (sit !== 'antes') for (const p of parts) if (p.periodos?.length) legenda[p.atletaId] = `${minutosAteAgora(p, minutoAgora)}'`
 
   return (
     <div className="space-y-4">
@@ -168,7 +177,15 @@ export default function AoVivoPage() {
       <div className="rounded-2xl bg-slate-900 p-4 text-white">
         <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-400">
           <span>
-            {sit === 'antes' ? 'Antes do jogo' : sit === 'intervalo' ? 'Intervalo' : sit === 'encerrado' ? 'Encerrado' : `${r.tempo}º tempo`}
+            {sit === 'antes'
+              ? 'Antes do jogo'
+              : sit === 'intervalo'
+                ? 'Intervalo'
+                : sit === 'encerrado'
+                  ? 'Encerrado'
+                  : av.corrido
+                    ? 'Relógio corrido'
+                    : `${r.tempo}º tempo`}
           </span>
           <span>{jogo.duracaoMin} min</span>
         </div>
@@ -180,7 +197,7 @@ export default function AoVivoPage() {
             </span>
           )}
         </div>
-        {sit !== 'antes' && (
+        {sit !== 'antes' && !av.corrido && (
           <div className="mt-1 flex items-center justify-center gap-3 text-xs text-slate-300">
             <span>
               Decorrido no tempo <strong className="tabular-nums text-white">{r.decorrido}</strong>
@@ -256,12 +273,29 @@ export default function AoVivoPage() {
         {sit === 'antes'
           ? 'Monte quem começa em campo e toque em Iniciar quando o jogo começar.'
           : jogando
-            ? 'Toque numa atleta para registrar gol, assistência, desarme, defesa ou cartão. Arraste do banco para cima de quem sai para substituir.'
+            ? 'Arraste uma atleta para fora do campo para tirar e do banco para o campo para colocar (em cima de alguém faz a troca). Os minutos somam cada vez que ela volta. Toque numa atleta para gol, assistência, desarme, defesa ou cartão.'
             : 'Jogo encerrado. Confira os minutos e dê as notas no lançamento.'}
       </p>
 
       {sit === 'antes' && (
         <div className="grid grid-cols-[1fr_6rem] gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200">
+          <div className="col-span-2">
+            <span className="mb-1 block text-sm font-medium text-slate-700">Relógio</span>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                [true, 'Corrido'],
+                [false, 'Dois tempos'],
+              ].map(([valor, rotulo]) => (
+                <Botao
+                  key={String(valor)}
+                  variante={!!av.corrido === valor ? 'primario' : 'secundario'}
+                  onClick={() => mudarJogo({ aoVivo: { ...av, corrido: valor as boolean } })}
+                >
+                  {rotulo as string}
+                </Botao>
+              ))}
+            </div>
+          </div>
           <Campo rotulo="Adversário">
             <Entrada value={jogo.adversario} onChange={(e) => mudarJogo({ adversario: e.target.value })} placeholder="Nome do time" />
           </Campo>
@@ -285,6 +319,7 @@ export default function AoVivoPage() {
           cor={config?.corPrimaria}
           somenteLeitura={sit === 'encerrado'}
           aoSoltar={aoSoltar}
+          legenda={legenda}
           rotuloBanco="Banco"
           marcada={painel?.tipo === 'sub' ? painel.sai : undefined}
         />
@@ -303,6 +338,10 @@ export default function AoVivoPage() {
           <LinhaDoTempo aoVivo={av} duracaoMin={jogo.duracaoMin} nome={nome} />
         </section>
       )}
+
+      <button type="button" className="w-full pt-4 text-sm font-semibold text-red-700" onClick={() => void apagar()}>
+        Apagar este jogo
+      </button>
 
       {aviso && (
         <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-10 mx-auto flex max-w-xl items-center gap-3 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-lg">

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/db'
-import { criarRascunho } from '../../db/jogos'
+import { apagarJogo, criarRascunho } from '../../db/jogos'
 import { resultado } from '../../domain/jogo'
 import { relogio, situacao } from '../../domain/aoVivo'
 import { useAgora } from '../aovivo/hooks'
@@ -79,15 +79,25 @@ export default function JogosPage() {
       {rascunhos.length > 0 && (
         <ul className="space-y-2">
           {rascunhos.map((j) => (
-            <li key={j.id}>
+            <li key={j.id} className="flex items-stretch gap-2">
               <Link
                 to={j.aoVivo && !j.aoVivo.encerrado ? `/jogos/${j.id}/aovivo` : `/jogos/${j.id}/editar`}
-                className="flex items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200"
+                className="flex flex-1 items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200"
               >
                 <span className="text-xs font-bold uppercase text-amber-700">Rascunho</span>
                 <span className="flex-1 truncate font-medium">{j.adversario || 'Sem adversário'}</span>
                 <span className="text-sm font-semibold text-amber-800">Continuar ›</span>
               </Link>
+              <button
+                type="button"
+                aria-label={`Apagar rascunho ${j.adversario}`}
+                className="rounded-2xl px-3 text-sm font-semibold text-red-700 ring-1 ring-red-200"
+                onClick={() => {
+                  if (confirm(`Apagar o rascunho${j.adversario ? ` contra ${j.adversario}` : ''}?`)) void apagarJogo(j.id)
+                }}
+              >
+                Apagar
+              </button>
             </li>
           ))}
         </ul>
@@ -135,7 +145,7 @@ function CartaoAoVivo({ jogo }: { jogo: Jogo }) {
       <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide">
         <span className="flex items-center gap-2 text-red-300">
           <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
-          {sit === 'intervalo' ? 'Intervalo' : `Ao vivo · ${r.tempo}º tempo`}
+          {sit === 'intervalo' ? 'Intervalo' : av.corrido ? 'Ao vivo' : `Ao vivo · ${r.tempo}º tempo`}
         </span>
         <span className="text-slate-400">{jogo.adversario || 'Adversário'}</span>
       </div>

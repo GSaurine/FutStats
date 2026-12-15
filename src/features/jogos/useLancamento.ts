@@ -86,6 +86,13 @@ export function useLancamento(jogoId: Id) {
     [mudarParts],
   )
 
+  /** Esquece o que ainda não foi gravado (antes de apagar o jogo). */
+  const descartar = useCallback(() => {
+    clearTimeout(timer.current)
+    pendente.current = null
+    atual.current = null
+  }, [])
+
   /** Muda jogo e participações juntos (o jogo ao vivo mexe nos dois a cada lance). */
   const mudarTudo = useCallback(
     (fn: (d: { jogo: Jogo; parts: Participacao[] }) => { jogo: Jogo; parts: Participacao[] }) =>
@@ -93,5 +100,5 @@ export function useLancamento(jogoId: Id) {
     [mudar],
   )
 
-  return { dados, salvo, mudarJogo, mudarParts, mudarPart, mudarTudo, gravar }
+  return { dados, salvo, mudarJogo, mudarParts, mudarPart, mudarTudo, gravar, descartar }
 }

@@ -81,6 +81,8 @@ export interface AoVivo {
   posicoes: Record<Id, { x: number; y: number }>
   lances: Lance[]
   encerrado?: boolean
+  /** relógio corrido: um tempo só, sem intervalo */
+  corrido?: boolean
 }
 
 export interface PeriodoEmCampo {

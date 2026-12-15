@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  definirAcrescimo, desfazerUltimo, emCampo, minutoNoRelogio, encerrarJogo, encerrarTempo, iniciarTempo, maisPerto, minutoRegistro, novoAoVivo,
+  definirAcrescimo, desfazerUltimo, emCampo, minutoNoRelogio, minutosAteAgora, encerrarJogo, encerrarTempo, iniciarTempo, maisPerto, minutoRegistro, novoAoVivo,
   registrarLance, relogio, situacao,
 } from '../src/domain/aoVivo'
 import { minutosJogados, novaParticipacao } from '../src/domain/jogo'
@@ -16,7 +16,7 @@ function inicio() {
     { ...novaParticipacao('j', 'b'), titular: true, entrouMin: 0, saiuMin: 70, x: 50, y: 50 },
     novaParticipacao('j', 'c'),
   ]
-  const jogo = { ...jogoBase, aoVivo: novoAoVivo(parts) }
+  const jogo = { ...jogoBase, aoVivo: { ...novoAoVivo(parts), corrido: false } }
   return iniciarTempo(jogo, parts, T0)
 }
 const de = (parts: Participacao[], id: string) => parts.find((p) => p.atletaId === id)!
@@ -132,5 +132,24 @@ describe('minutoNoRelogio', () => {
     const [a, b] = jogo.aoVivo!.lances
     expect(minutoNoRelogio(jogo.aoVivo!, a, 70)).toBe("35+2'")
     expect(minutoNoRelogio(jogo.aoVivo!, b, 70)).toBe("40'")
+  })
+})
+
+describe('relógio corrido', () => {
+  it('um tempo só com a duração toda; quem sai e volta várias vezes soma tudo', () => {
+    const parts: Participacao[] = [
+      { ...novaParticipacao('j', 'a'), titular: true, entrouMin: 0, saiuMin: 70, x: 50, y: 50 },
+      novaParticipacao('j', 'c'),
+    ]
+    let { jogo, parts: ps } = iniciarTempo({ ...jogoBase, aoVivo: novoAoVivo(parts) }, parts, T0)
+    expect(relogio(jogo.aoVivo!, 70, T0 + 50 * MIN)).toMatchObject({ texto: '50:00', acrescimo: null })
+    for (const [min, sai, entra] of [[10, 'a', 'c'], [20, 'c', 'a'], [40, 'a', 'c'], [55, 'c', 'a']] as const) {
+      ;({ jogo, parts: ps } = registrarLance(jogo, ps, { tipo: 'SUB', atletaId: sai, outraId: entra }, T0 + min * MIN, `l${min}`))
+    }
+    expect(minutosAteAgora(de(ps, 'a'), 60)).toBe(10 + 20 + 5)
+    ;({ jogo, parts: ps } = encerrarJogo(jogo, ps, T0 + 70 * MIN))
+    expect(minutosJogados(de(ps, 'a'))).toBe(10 + 20 + 15)
+    expect(minutosJogados(de(ps, 'c'))).toBe(10 + 15)
+    expect(de(ps, 'a').periodos).toHaveLength(3)
   })
 })
